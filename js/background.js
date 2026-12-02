@@ -16,15 +16,23 @@ chrome.runtime.onInstalled.addListener(function ({reason}) {
 // script starts can wake it up again after it has been suspended.
 chrome.storage.onChanged.addListener(function (changes) {
     if (changes.preferred_thumbnail_file !== undefined) {
-        setupThumbnailRedirectListeners(changes.preferred_thumbnail_file.newValue);
+        // Only tell the tabs once the new rule is active: they re-request the images
+        // already on screen, and those requests must not hit the old redirect.
+        setupThumbnailRedirectListeners(changes.preferred_thumbnail_file.newValue, function () {
+            sendToYouTubeTabs(changes);
+        });
+    } else {
+        sendToYouTubeTabs(changes);
     }
+});
 
+function sendToYouTubeTabs(message) {
     chrome.tabs.query({url: YOUTUBE_TABS}, function (tabs) {
         tabs.forEach(function (tab) {
-            chrome.tabs.sendMessage(tab.id, changes);
+            chrome.tabs.sendMessage(tab.id, message);
         })
     });
-});
+}
 
 chrome.storage.sync.get(['preferred_thumbnail_file'], function (storage) {
 
@@ -68,11 +76,11 @@ chrome.storage.sync.get(['preferred_thumbnail_file'], function (storage) {
  * Deliberately NOT captured: `hqdefault_<ms>.jpg` (chapter frames, already taken
  * from the video) and `an_webp/.../mqdefault_6s.webp` (animated hover previews).
  */
-function setupThumbnailRedirectListeners(preferredThumbnailFile) {
+function setupThumbnailRedirectListeners(preferredThumbnailFile, onDone) {
     if (preferredThumbnailFile === 'hqdefault') {
         chrome.declarativeNetRequest.updateDynamicRules({
             removeRuleIds: [1]
-        })
+        }, onDone)
     } else {
         chrome.declarativeNetRequest.updateDynamicRules({
             addRules: [
@@ -94,6 +102,6 @@ function setupThumbnailRedirectListeners(preferredThumbnailFile) {
                 }
             ],
             removeRuleIds: [1]
-        })
+        }, onDone)
     }
 }
