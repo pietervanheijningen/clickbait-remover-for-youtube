@@ -78,7 +78,7 @@ chrome.storage.sync.get(['preferred_thumbnail_file'], function (storage) {
  * Deliberately NOT captured: `hqdefault_<ms>.jpg` (chapter frames, already taken
  * from the video) and `an_webp/.../mqdefault_6s.webp` (animated hover previews).
  */
-const REDIRECT_RULE_IDS = [1, 2, 3];
+const REDIRECT_RULE_IDS = [1, 2, 3, 4];
 
 function redirectRule(id, coverNames, frameName) {
     return {
@@ -109,7 +109,23 @@ function thumbnailRedirectRules(frame) {
         // when the middle frame is chosen it is left alone (redirecting it to itself would loop).
         redirectRule(2, frame === '2' ? '(?:oardefault|sardefault)' : '(?:oardefault|oar2|sardefault)', `oar${frame}`),
         // Large covers (watch page poster, end-screen cards) -> maxres1/2/3 (1280x720).
-        redirectRule(3, 'maxresdefault', `maxres${frame}`)
+        redirectRule(3, 'maxresdefault', `maxres${frame}`),
+        // Live streams have no auto-generated frames (hq1 etc. are 404 while live), so their
+        // thumbnail is left alone. Their URLs, and only theirs, carry a `v=` parameter.
+        // An allow rule with a higher priority wins over the redirects.
+        {
+            "id": 4,
+            "priority": 2,
+            "action": {
+                "type": "allow"
+            },
+            "condition": {
+                "regexFilter": "^https://i9?\\.ytimg\\.com/(vi|vi_webp)/[^?]*\\?(.*&)?v=",
+                "resourceTypes": [
+                    "image"
+                ]
+            }
+        }
     ];
 }
 

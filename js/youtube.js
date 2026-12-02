@@ -127,7 +127,8 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
         let imgElements = document.getElementsByTagName('img');
 
         for (let i = 0; i < imgElements.length; i++) {
-            if (THUMBNAIL.test(imgElements[i].src)) {
+            // Live streams (`v=` in the URL) have no frames, see background.js.
+            if (THUMBNAIL.test(imgElements[i].src) && !/[?&]v=/.test(imgElements[i].src)) {
 
                 let url = swapThumbnailFile(imgElements[i].src, newImage);
 
@@ -145,7 +146,7 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
         for (let i = 0; i < backgroundImgElements.length; i++) {
             let styleAttribute = backgroundImgElements[i].getAttribute('style');
 
-            if (styleAttribute && THUMBNAIL.test(styleAttribute)) {
+            if (styleAttribute && THUMBNAIL.test(styleAttribute) && !/[?&]v=/.test(styleAttribute)) {
 
                 let newStyleAttribute = swapThumbnailFile(styleAttribute, newImage);
 
