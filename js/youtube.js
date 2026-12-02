@@ -121,6 +121,48 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
         });
     }
 
+    /*
+     * Some videos have no auto-generated frames (yet), e.g. premieres and brand-new uploads.
+     * For a missing frame, i.ytimg.com answers 404 with a 120x90 grey placeholder image
+     * (so a `load` event, not `error`); some browsers block it instead (`error`).
+     * In both cases show the original cover instead of a grey tile. The `cbr_original`
+     * marker makes background.js skip the redirect for it, and stops this from looping.
+     * Load/error events don't bubble, hence the capture phase.
+     */
+    const FALLBACK_MARKER = 'cbr_original';
+
+    function fallBackToOriginal(img) {
+        const src = img.src;
+        if (!THUMBNAIL.test(src) || src.includes(FALLBACK_MARKER)) {
+            return;
+        }
+        // An image rewritten on the page (after switching settings) points at a frame
+        // itself; go back to the cover. Otherwise src is still the cover (redirects
+        // don't change it), which is loaded again without the redirect.
+        const url = /\/(hq|oar|maxres)[123]\.(jpg|webp)/.test(src) ? swapThumbnailFile(src, 'hqdefault') : src;
+        img.src = url + (url.includes('?') ? '&' : '?') + FALLBACK_MARKER;
+    }
+
+    function isMissingFrame(img) {
+        return img.complete && (img.naturalWidth === 0 || (img.naturalWidth === 120 && img.naturalHeight === 90));
+    }
+
+    function onImageLoadedOrFailed(event) {
+        if (event.target instanceof HTMLImageElement && isMissingFrame(event.target)) {
+            fallBackToOriginal(event.target);
+        }
+    }
+
+    document.addEventListener('load', onImageLoadedOrFailed, true);
+    document.addEventListener('error', onImageLoadedOrFailed, true);
+
+    // Images that already finished before this script was injected.
+    for (const img of document.images) {
+        if (isMissingFrame(img)) {
+            fallBackToOriginal(img);
+        }
+    }
+
     // Called when the user changes the preferred image in the popup: images already on
     // screen were fetched before the new redirect rules, so their URLs are rewritten here.
     function updateThumbnails(newImage) {

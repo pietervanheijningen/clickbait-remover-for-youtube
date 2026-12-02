@@ -112,6 +112,7 @@ function thumbnailRedirectRules(frame) {
         redirectRule(3, 'maxresdefault', `maxres${frame}`),
         // Live streams have no auto-generated frames (hq1 etc. are 404 while live), so their
         // thumbnail is left alone. Their URLs, and only theirs, carry a `v=` parameter.
+        // Also left alone: `cbr_original`, added by youtube.js when a frame failed to load.
         // An allow rule with a higher priority wins over the redirects.
         {
             "id": 4,
@@ -120,7 +121,7 @@ function thumbnailRedirectRules(frame) {
                 "type": "allow"
             },
             "condition": {
-                "regexFilter": "^https://i9?\\.ytimg\\.com/(vi|vi_webp)/[^?]*\\?(.*&)?v=",
+                "regexFilter": "^https://i9?\\.ytimg\\.com/(vi|vi_webp)/[^?]*\\?(.*&)?(v=|cbr_original)",
                 "resourceTypes": [
                     "image"
                 ]

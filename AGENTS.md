@@ -26,9 +26,15 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 
 **Data flow:** the popup writes to storage. `background.js` listens to `storage.onChanged`, updates the redirect rule, and forwards the `changes` object to every YouTube tab via `tabs.sendMessage`. `youtube.js` handles each key it recognises.
 
-**Thumbnails** are swapped in two ways:
-1. *Network level (main mechanism):* a `declarativeNetRequest` dynamic rule (id `1`) redirects `i.ytimg.com` / `i9.ytimg.com` `.../(vi|vi_webp)/<id>/(default|hqdefault|mqdefault|sddefault|hq720)(_custom_N)?.jpg` to `https://i.ytimg.com/<vi>/<id>/<hqN>.jpg`. Choosing `hqdefault` removes the rule.
-2. *DOM level (live switching only):* `updateThumbnails()` rewrites `src` on `<img>` elements and inline `background-image` styles that are already loaded, appending `?stringtokillcache` to bypass the cache.
+**Thumbnails** are swapped in three ways:
+1. *Network level (main mechanism):* `declarativeNetRequest` dynamic rules built by `thumbnailRedirectRules()` in `background.js` redirect `i.ytimg.com` / `i9.ytimg.com` `.../(vi|vi_webp)/<id>/<cover>(_custom_N)?.(jpg|webp)` to an auto-generated frame of the chosen position N (1/2/3), keeping the extension:
+   - rule 1: landscape covers (`default|hqdefault|mqdefault|sddefault|hq720`) → `hqN`
+   - rule 2: Shorts covers (`oardefault|sardefault`, and `oar2`, which usually *is* the Shorts cover) → `oarN` (portrait)
+   - rule 3: `maxresdefault` (watch page poster, end-screen cards) → `maxresN`
+   - rule 4 (allow, higher priority): live streams (URLs with `v=`; no frames exist while live) and `cbr_original` fallback URLs are left alone.
+   Choosing `hqdefault` ("do not modify") removes all rules. The signed `sqp`/`rs` query is carried over; the server ignores it.
+2. *Fallback:* when a frame doesn't exist (premieres, brand-new uploads), i.ytimg.com returns a 120x90 grey placeholder. `youtube.js` detects that on image `load`/`error` and reloads the original cover with `cbr_original` added, which rule 4 lets through.
+3. *DOM level (live switching only):* `updateThumbnails()` rewrites `src` on `<img>` elements and inline `background-image` styles that are already loaded, using the same name mapping (`replacementName()`), and appends `stringtokillcache` to bypass the cache.
 
 **Titles** are pure CSS: one `<style>` element (`window.styleElement`) using `text-transform` and `::first-letter` / `::first-line` on YouTube selectors (`#video-title`, `.ytp-videowall-still-info-title`, and mobile `m.youtube.com` selectors). If YouTube changes its markup, the selector lists are what break.
 
@@ -36,7 +42,8 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 
 ## Gotchas
 
-- When editing the thumbnail regex, keep it in sync in three places: the DNR `regexFilter` in `background.js`, and both the `<img>` and background-image matchers in `youtube.js`. Note that the DNR rule matches the *source* names (`default|hqdefault|mqdefault|sddefault|hq720`) and `youtube.js` matches *already rewritten* names (`hq1|hq2|hq3|hqdefault|mqdefault|hq720`).
+- When adding a thumbnail name, keep `background.js` (`thumbnailRedirectRules`) and `youtube.js` (`THUMBNAIL`, `replacementName`) in sync. Check which files exist first (`curl -I https://i.ytimg.com/vi/<id>/<name>.jpg`): frames don't exist for every video.
+- Adding a rule needs no new permission (DNR rules are covered by `declarativeNetRequestWithHostAccess`).
 - **The Firefox build is currently broken** (a fix is planned). `firefox_manifest.json` is MV2 (`webRequest`, `browser_action`, persistent background), but the shared `background.js` uses MV3-only APIs (`declarativeNetRequest`, `scripting`). For now, target Chrome and don't spend effort keeping Firefox working unless asked.
 - The two manifests have separate `version` fields. They are meant to move together, but Firefox has been left behind on purpose for now (Chrome `0.9.1`, Firefox `0.9`). When releasing, bump only `manifest.json` until Firefox is fixed.
 - Code style: 4-space indent, `function` callbacks, `chrome.*` callback APIs (no promises/async), no modules.
