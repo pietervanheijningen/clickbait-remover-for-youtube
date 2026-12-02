@@ -46,6 +46,7 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 
 - **Don't** `git commit`, `git push`, or upload to the Chrome Web Store / AMO. The maintainer does these. Leave changes in the working tree.
 - Everything else (code, locales, changelog, version bumps, the donate screen) is fine to edit when the task calls for it.
+- **Avoid adding permissions or host permissions** to `manifest.json` (or `firefox_manifest.json`). New permissions make the browser show users a scary "new permissions" prompt on update and disable the extension until they accept. Find a solution within the existing permissions; if one is truly unavoidable, flag it to the maintainer before making the change.
 - Verify changes with the E2E tests: `_tests/run.sh` (all suites) or e.g. `_tests/run.sh chrome -g titles`. Many tests currently fail because of known extension bugs. Compare against a run on the unchanged code rather than expecting all green.
 - When YouTube adds a new page type, thumbnail URL or title markup, add it to `_tests/lib/pages.ts` / `_tests/lib/titles.ts` so it stays covered.
 
