@@ -50,5 +50,9 @@
   "thanksForDonating": {
     "message": "感謝您願意考慮贊助支持！:D",
     "description": ""
+  },
+  "whatsNew": {
+    "message": "更新內容",
+    "description": "Link next to the version number in the popup, opens the changelog"
   }
 }

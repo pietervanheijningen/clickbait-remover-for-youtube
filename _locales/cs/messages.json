@@ -50,5 +50,9 @@
   "thanksForDonating": {
     "message": "Děkujeme, že zvažujete přispění! :D",
     "description": ""
+  },
+  "whatsNew": {
+    "message": "co je nového",
+    "description": "Link next to the version number in the popup, opens the changelog"
   }
 }

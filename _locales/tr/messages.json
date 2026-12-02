@@ -50,5 +50,9 @@
   "thanksForDonating": {
     "message": "Bağış yaptığınız için teşekkürler! :D",
     "description": ""
+  },
+  "whatsNew": {
+    "message": "yenilikler",
+    "description": "Link next to the version number in the popup, opens the changelog"
   }
 }

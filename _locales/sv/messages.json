@@ -50,5 +50,9 @@
   "thanksForDonating": {
     "message": "Tack för att du överväger att ge ett bidrag! :D",
     "description": ""
+  },
+  "whatsNew": {
+    "message": "nyheter",
+    "description": "Link next to the version number in the popup, opens the changelog"
   }
 }

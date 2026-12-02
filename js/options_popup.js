@@ -34,6 +34,12 @@ donateButton.onclick = function () {
     document.getElementById('donate').style.display = 'block';
 }
 
+document.getElementById('versionNumber').innerText = 'v' + chrome.runtime.getManifest().version;
+
+document.getElementById('version').onclick = function () {
+    chrome.tabs.create({url: 'https://github.com/pietervanheijningen/clickbait-remover-for-youtube/blob/master/changelog.md'})
+}
+
 document.getElementById('paypallink').onclick = function () {
     chrome.tabs.create({url: 'https://paypal.me/pietervanheijningen'})
 }

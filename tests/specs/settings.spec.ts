@@ -18,6 +18,7 @@ test('popup shows and remembers the selected options', { tag }, async ({ ext }) 
     await expect(popup.locator('#preferred_thumbnail_file_hq1')).toBeChecked();
     await expect(popup.locator('#video_title_format_capitalize_first_letter')).toBeChecked();
     await expect(popup.locator('[data-localize="__MSG_whereToGrabTheThumbnailImage__"]')).toHaveText(/thumbnail/i);
+    await expect(popup.locator('#version'), 'version number + changelog link').toHaveText(/^v\d+\.\d+(\.\d+)? · what's new$/);
     await popup.close();
 
     await ext.setSetting('preferred_thumbnail_file', 'hq3');

@@ -50,5 +50,9 @@
   "thanksForDonating": {
     "message": "Täname, et kaalute annetamist! :D",
     "description": ""
+  },
+  "whatsNew": {
+    "message": "mis on uut",
+    "description": "Link next to the version number in the popup, opens the changelog"
   }
 }

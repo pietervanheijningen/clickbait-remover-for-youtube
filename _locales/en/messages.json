@@ -50,5 +50,9 @@
   "thanksForDonating": {
     "message": "Thanks that you are considering donating! :D",
     "description": ""
+  },
+  "whatsNew": {
+    "message": "what's new",
+    "description": "Link next to the version number in the popup, opens the changelog"
   }
 }

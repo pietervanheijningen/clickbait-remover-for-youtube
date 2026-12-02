@@ -70,6 +70,13 @@
             text-decoration: underline;
             cursor: pointer;
         }
+        #version {
+            float: left;
+            opacity: 0.5;
+        }
+        #version:hover {
+            opacity: 0.8;
+        }
 
         #donate {
             display: none;
@@ -219,6 +226,7 @@
             </div>
         </div>
 
+        <p id="version" class="link"><span id="versionNumber"></span> · <span data-localize="__MSG_whatsNew__">what's new</span></p>
         <p id="donatebutton" class="link green" data-localize="__MSG_donate__">Donate!</p>
     </div>
 </body>
