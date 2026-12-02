@@ -29,7 +29,7 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 **Thumbnails** are swapped in three ways:
 1. *Network level (main mechanism):* `declarativeNetRequest` dynamic rules built by `thumbnailRedirectRules()` in `background.js` redirect `i.ytimg.com` / `i9.ytimg.com` `.../(vi|vi_webp)/<id>/<cover>(_custom_N)?.(jpg|webp)` to an auto-generated frame of the chosen position N (1/2/3), keeping the extension:
    - rule 1: landscape covers (`default|hqdefault|mqdefault|sddefault|hq720`) → `hqN`
-   - rule 2: Shorts covers (`oardefault|sardefault`, and `oar2`, which usually *is* the Shorts cover) → `oarN` (portrait)
+   - rule 2: Shorts covers (`oardefault|sardefault`, and the other `oarN` frames: YouTube often uses `oar2`, sometimes `oar3`, as the Shorts cover) → `oarN` (portrait)
    - rule 3: `maxresdefault` (watch page poster, end-screen cards) → `maxresN`
    - rule 4 (allow, higher priority): live streams (URLs with `v=`; no frames exist while live) and `cbr_original` fallback URLs are left alone.
    Choosing `hqdefault` ("do not modify") removes all rules. The signed `sqp`/`rs` query is carried over; the server ignores it.

@@ -105,9 +105,9 @@ function thumbnailRedirectRules(frame) {
         // Landscape covers -> hq1/hq2/hq3 (480x360).
         redirectRule(1, '(?:default|hqdefault|mqdefault|sddefault|hq720)', `hq${frame}`),
         // Shorts covers -> oar1/oar2/oar3 (portrait, same aspect ratio).
-        // YouTube itself often shows oar2, which is usually identical to the Shorts cover;
-        // when the middle frame is chosen it is left alone (redirecting it to itself would loop).
-        redirectRule(2, frame === '2' ? '(?:oardefault|sardefault)' : '(?:oardefault|oar2|sardefault)', `oar${frame}`),
+        // YouTube itself often shows oar2 (sometimes oar3) as the Shorts cover, so the other
+        // oarN frames are redirected too. The chosen one is left alone (it would redirect to itself).
+        redirectRule(2, `(?:oardefault|sardefault|oar[${'123'.replace(frame, '')}])`, `oar${frame}`),
         // Large covers (watch page poster, end-screen cards) -> maxres1/2/3 (1280x720).
         redirectRule(3, 'maxresdefault', `maxres${frame}`),
         // Live streams have no auto-generated frames (hq1 etc. are 404 while live), so their
