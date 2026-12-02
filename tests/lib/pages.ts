@@ -34,6 +34,7 @@ export const PAGES: YouTubePage[] = [
     { name: 'channel streams', path: '/@NASA/streams', platforms: BOTH, scroll: true, titles: true, notes: 'live + past streams' },
     { name: 'channel playlists', path: '/@NASA/playlists', platforms: BOTH, notes: 'playlist covers' },
     { name: 'subscriptions', path: '/feed/subscriptions', platforms: BOTH, login: true, scroll: true, titles: true },
+    { name: 'subscriptions shorts', path: '/feed/subscriptions/shorts', platforms: BOTH, login: true, scroll: true, notes: 'Shorts whose cover is oar2 (no oardefault exists)' },
     { name: 'history', path: '/feed/history', platforms: ['desktop'], login: true, scroll: true, titles: true },
     { name: 'you', path: '/feed/you', platforms: ['desktop'], login: true, notes: 'watch later / playlists shelves (m.youtube.com shows no videos here)' },
 ];

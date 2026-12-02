@@ -1,6 +1,6 @@
 // The popup works, and changing a setting updates YouTube tabs that are already open.
 import { DEFAULT_SETTINGS } from '../lib/extension';
-import { expect, test } from '../fixtures';
+import { expect, hasLogin, test } from '../fixtures';
 import { waitForThumbnails } from '../lib/thumbnails';
 import { collectTitles, expectTitlesFormatted } from '../lib/titles';
 import { scrollDown } from '../lib/youtube';
@@ -76,6 +76,38 @@ test("switching thumbnails to 'do not modify' restores originals on an open page
     expect(replaced.map(l => l.finalUrl), "no thumbnails should be replaced after choosing 'do not modify'").toEqual([]);
     expect(loads.filter(l => l.kind === 'original').length).toBeGreaterThan(0);
 });
+
+// Switching back to 'do not modify' must restore the exact cover YouTube used. Guessing it from the
+// frame name breaks Shorts whose cover is oar2.jpg: they have no oardefault.jpg (grey 120x90 tile).
+const RESTORE_PAGES = [
+    { name: 'search', path: SEARCH, login: false },
+    { name: 'subscriptions shorts', path: '/feed/subscriptions/shorts', login: true },
+];
+for (const p of RESTORE_PAGES) {
+    test.describe(`'do not modify' after another frame: ${p.name}`, () => {
+        test.use({ login: p.login });
+        test.skip(p.login && !hasLogin(), 'needs a YouTube login: see auth/README.md');
+
+        test('restores working originals', { tag }, async ({ ext, page, open, thumbs }) => {
+            await ext.setSetting('preferred_thumbnail_file', 'hq2');
+            await open(p.path);
+            await waitForThumbnails(page, thumbs, { min: 3 });
+
+            const mark = thumbs.mark();
+            await ext.setSetting('preferred_thumbnail_file', 'hqdefault');
+            await page.bringToFront();
+            await waitForThumbnails(page, thumbs, { since: mark, min: 3 }); // the images on screen are reloaded
+            await expect.poll(() => page.evaluate(() => [...document.images]
+                .filter(img => img.complete && /ytimg\.com\/vi(_webp)?\//.test(img.src)) // lazy images may never load
+                .filter(img => img.naturalWidth === 0 || (img.naturalWidth === 120 && img.naturalHeight === 90)
+                    || /\/(hq[123]|oar[13]|maxres[123])\.(jpg|webp)/.test(img.src)) // oar2 is often the cover itself
+                .map(img => `${img.naturalWidth}x${img.naturalHeight} ${img.src.split('?')[0]}`)), {
+                message: "after switching to 'do not modify', every thumbnail should show its original cover (not a frame or a grey tile)",
+                timeout: 20_000,
+            }).toEqual([]);
+        });
+    });
+}
 
 test('switching title format updates an open page', { tag }, async ({ ext, page, open, platform }, testInfo) => {
     await open(SEARCH);
