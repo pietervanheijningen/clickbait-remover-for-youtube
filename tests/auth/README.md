@@ -8,7 +8,7 @@ Those tests are **skipped** unless you provide login cookies here.
 3. Export the cookies for `youtube.com` in Netscape `cookies.txt` format, for example with the
    "Get cookies.txt LOCALLY" extension, or with yt-dlp:
    `yt-dlp --cookies-from-browser chrome --cookies cookies.txt --skip-download https://www.youtube.com`
-4. Save the file as `_tests/auth/cookies.txt`.
+4. Save the file as `tests/auth/cookies.txt`.
 
 Everything in this folder except this README is gitignored and never copied into the Docker image;
 `run.sh` mounts it read-only at test time.

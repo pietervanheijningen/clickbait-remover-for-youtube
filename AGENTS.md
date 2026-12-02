@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Browser extension (Chrome + Firefox) that de-clickbaits YouTube: swaps video thumbnails for auto-generated frames and re-cases video titles. Plain JS, no build step, no runtime dependencies. End-to-end tests live in `_tests/` (Playwright, run in Docker).
+Browser extension (Chrome + Firefox) that de-clickbaits YouTube: swaps video thumbnails for auto-generated frames and re-cases video titles. Plain JS, no build step, no runtime dependencies. End-to-end tests live in `tests/` (Playwright, run in Docker).
 
 ## Layout
 
@@ -14,7 +14,7 @@ Browser extension (Chrome + Firefox) that de-clickbaits YouTube: swaps video thu
 | `_locales/<lang>/messages.json` | i18n strings (`en` is default). Every locale must keep the same keys. |
 | `createZips.sh` | Builds `chrome.zip` and `firefox.zip` (gitignored). |
 | `changelog.md` | Newest version on top. |
-| `_tests/` | Playwright E2E suites against live YouTube (see `_tests/README.md`). Not shipped. |
+| `tests/` | Playwright E2E suites against live YouTube (see `tests/README.md`). Not shipped. |
 
 ## How it works
 
@@ -36,7 +36,7 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 2. *Fallback:* when a frame doesn't exist (premieres, brand-new uploads), i.ytimg.com returns a 120x90 grey placeholder. `youtube.js` detects that on image `load`/`error` and reloads the original cover with `cbr_original` added, which rule 4 lets through.
 3. *DOM level (live switching only):* `updateThumbnails()` rewrites `src` on `<img>` elements and inline `background-image` styles that are already loaded, using the same name mapping (`replacementName()`), and appends `stringtokillcache` to bypass the cache.
 
-**Titles** are pure CSS, on purpose (keep it that way): one `<style>` element (`window.styleElement`) built by `titleRule()` from the `TITLE_SELECTORS` list in `youtube.js`, using `text-transform: lowercase` plus `::first-letter` (capitalise sentence) or `::first-line` (capitalise words). Those pseudo-elements need `display: block`. If YouTube changes its markup, `TITLE_SELECTORS` is what breaks. Don't list both an element and one nested in it: nested `::first-line` rules break each other. Known CSS limits, accepted and mirrored in the tests (`_tests/lib/titles.ts`):
+**Titles** are pure CSS, on purpose (keep it that way): one `<style>` element (`window.styleElement`) built by `titleRule()` from the `TITLE_SELECTORS` list in `youtube.js`, using `text-transform: lowercase` plus `::first-letter` (capitalise sentence) or `::first-line` (capitalise words). Those pseudo-elements need `display: block`. If YouTube changes its markup, `TITLE_SELECTORS` is what breaks. Don't list both an element and one nested in it: nested `::first-line` rules break each other. Known CSS limits, accepted and mirrored in the tests (`tests/lib/titles.ts`):
 - A leading emoji is taken as the "first letter", so the next letter stays lowercase.
 - Capitalise words only applies to the first rendered line. Firefox doesn't combine `::first-line` capitalize with lowercase, so the first line keeps the original casing apart from the first letters.
 
@@ -48,6 +48,7 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 - Adding a rule needs no new permission (DNR rules are covered by `declarativeNetRequestWithHostAccess`).
 - Both manifests are MV3 and share all JS. Firefox differs in `background.scripts` (no service worker) and `browser_specific_settings`. Keep their `permissions` / `host_permissions` in sync.
 - The two manifests have separate `version` fields that move together: bump both when releasing.
+- Don't add top-level files or folders starting with `_` (other than `_locales`): Chrome then refuses to "Load unpacked" the repo root.
 - Code style: 4-space indent, `function` callbacks, `chrome.*` callback APIs (no promises/async), no modules.
 
 ## Rules for agents
@@ -55,8 +56,8 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 - **Don't** `git commit`, `git push`, or upload to the Chrome Web Store / AMO. The maintainer does these. Leave changes in the working tree.
 - Everything else (code, locales, changelog, version bumps, the donate screen) is fine to edit when the task calls for it.
 - **Avoid adding permissions or host permissions** to `manifest.json` (or `firefox_manifest.json`). New permissions make the browser show users a scary "new permissions" prompt on update and disable the extension until they accept. Find a solution within the existing permissions; if one is truly unavoidable, flag it to the maintainer before making the change.
-- Verify changes with the E2E tests: `_tests/run.sh` (all suites) or e.g. `_tests/run.sh chrome -g titles`. Many tests currently fail because of known extension bugs. Compare against a run on the unchanged code rather than expecting all green.
-- When YouTube adds a new page type, thumbnail URL or title markup, add it to `_tests/lib/pages.ts` / `_tests/lib/titles.ts` so it stays covered.
+- Verify changes with the E2E tests: `tests/run.sh` (all suites) or e.g. `tests/run.sh chrome -g titles`. Many tests currently fail because of known extension bugs. Compare against a run on the unchanged code rather than expecting all green.
+- When YouTube adds a new page type, thumbnail URL or title markup, add it to `tests/lib/pages.ts` / `tests/lib/titles.ts` so it stays covered.
 
 ## Common tasks
 

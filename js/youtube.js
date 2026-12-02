@@ -27,7 +27,7 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
 
     /*
      * Every element that holds a video title, on www. and m.youtube.com.
-     * YouTube renames these classes regularly; _tests/lib/titles.ts has the test's own
+     * YouTube renames these classes regularly; tests/lib/titles.ts has the test's own
      * list of where titles live, so a missing selector shows up as a failing test.
      */
     const TITLE_SELECTORS = [

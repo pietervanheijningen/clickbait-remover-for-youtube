@@ -84,6 +84,6 @@ for s in "${suites[@]}"; do
     printf '%-16s %s  %s\n' "$s" "$([ "$code" = 0 ] && echo PASS || echo FAIL)" "$counts"
     [ "$code" = 0 ] || status=1
 done
-echo "Logs:   _tests/results/<suite>.log"
-echo "Report: ./run.sh report   (or open _tests/results/report/index.html)"
+echo "Logs:   tests/results/<suite>.log"
+echo "Report: ./run.sh report   (or open tests/results/report/index.html)"
 exit $status
