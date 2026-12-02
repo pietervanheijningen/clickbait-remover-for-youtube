@@ -25,6 +25,35 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
         })
     });
 
+    /*
+     * Every element that holds a video title, on www. and m.youtube.com.
+     * YouTube renames these classes regularly; _tests/lib/titles.ts has the test's own
+     * list of where titles live, so a missing selector shows up as a failing test.
+     */
+    const TITLE_SELECTORS = [
+        '#video-title', // search results, playlist panel, older grids
+        '.ytLockupMetadataViewModelTitle', // new lockup: home, watch page sidebar, channel pages
+        '.yt-lockup-metadata-view-model__title',
+        '.yt-lockup-metadata-view-model-wiz__title',
+        '.shortsLockupViewModelHostMetadataTitle', // Shorts
+        '.shortsLockupViewModelHostOutsideMetadataEndpoint',
+        '#watch-card-title', // "watch card" hero in search results
+        '.ytp-videowall-still-info-title', // end-screen video wall
+        '.ytp-ce-video-title', // end-screen cards
+        '.YtmCompactMediaItemHeadline', // mobile: channel pages
+        '.watch-card-single-hero-title', // mobile: "watch card" hero
+        '.large-media-item-metadata > a > h3 > span', // mobile: search results, watch page
+        '.media-item-metadata > a > h3 > span',
+        '.compact-media-item-headline > span'
+    ];
+
+    /** One CSS rule for all title selectors, optionally with a pseudo-element. */
+    function titleRule(pseudoElement, declarations) {
+        return TITLE_SELECTORS.map(function (selector) {
+            return selector + pseudoElement;
+        }).join(',\n') + ' {\n' + declarations + '\n}\n';
+    }
+
     function updateCSS(option) {
 
         let appendingElement = false;
@@ -36,73 +65,19 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
 
         switch (option) {
             case 'lowercase':
-                //language=CSS
-                window.styleElement.innerHTML = `
-                #video-title,
-                .ytLockupMetadataViewModelTitle,
-                .yt-lockup-metadata-view-model__title,
-                .yt-lockup-metadata-view-model-wiz__title,
-                .ytp-videowall-still-info-title,
-                .large-media-item-metadata > a > h3 > span,
-                .media-item-metadata > a > h3 > span,
-                .compact-media-item-headline > span {
-                    text-transform: lowercase;
-                }
-            `;
+                window.styleElement.textContent =
+                    titleRule('', 'text-transform: lowercase;');
                 break;
             case 'capitalize_first_letter':
-                //language=CSS
-                window.styleElement.innerHTML = `
-                #video-title,
-                .ytLockupMetadataViewModelTitle,
-                .yt-lockup-metadata-view-model__title,
-                .yt-lockup-metadata-view-model-wiz__title,
-                .ytp-videowall-still-info-title,
-                .large-media-item-metadata > a > h3 > span,
-                .media-item-metadata > a > h3 > span,
-                .compact-media-item-headline > span {
-                    text-transform: lowercase;
-                    display: block !important;
-                }
-
-                #video-title::first-letter,
-                .ytLockupMetadataViewModelTitle::first-letter,
-                .yt-lockup-metadata-view-model__title::first-letter,
-                .yt-lockup-metadata-view-model-wiz__title::first-letter,
-                .ytp-videowall-still-info-title::first-letter,
-                .large-media-item-metadata > a > h3 > span::first-letter,
-                .media-item-metadata > a > h3 > span::first-letter,
-                .compact-media-item-headline > span::first-letter {
-                    text-transform: uppercase;
-                }
-            `;
+                // ::first-letter only works on block containers, hence display: block.
+                window.styleElement.textContent =
+                    titleRule('', 'text-transform: lowercase; display: block !important;') +
+                    titleRule('::first-letter', 'text-transform: uppercase;');
                 break;
             case 'capitalise_words':
-                //language=CSS
-                window.styleElement.innerHTML = `
-                #video-title,
-                .ytLockupMetadataViewModelTitle,
-                .yt-lockup-metadata-view-model__title,
-                .yt-lockup-metadata-view-model-wiz__title,
-                .ytp-videowall-still-info-title,
-                .large-media-item-metadata > a > h3 > span,
-                .media-item-metadata > a > h3 > span,
-                .compact-media-item-headline > span {
-                    text-transform: lowercase;
-                    display: block !important;
-                }
-
-                #video-title::first-line,
-                .ytLockupMetadataViewModelTitle::first-line,
-                .yt-lockup-metadata-view-model__title::first-line,
-                .yt-lockup-metadata-view-model-wiz__title::first-line,
-                .ytp-videowall-still-info-title::first-line,
-                .large-media-item-metadata > a > h3 > span::first-line,
-                .media-item-metadata > a > h3 > span::first-line,
-                .compact-media-item-headline > span::first-line {
-                    text-transform: capitalize;
-                }
-            `;
+                window.styleElement.textContent =
+                    titleRule('', 'text-transform: lowercase; display: block !important;') +
+                    titleRule('::first-line', 'text-transform: capitalize;');
                 break;
             case 'default':
                 window.styleElement.remove();
