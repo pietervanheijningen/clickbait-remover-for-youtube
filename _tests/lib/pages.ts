@@ -35,5 +35,5 @@ export const PAGES: YouTubePage[] = [
     { name: 'channel playlists', path: '/@NASA/playlists', platforms: BOTH, notes: 'playlist covers' },
     { name: 'subscriptions', path: '/feed/subscriptions', platforms: BOTH, login: true, scroll: true, titles: true },
     { name: 'history', path: '/feed/history', platforms: ['desktop'], login: true, scroll: true, titles: true },
-    { name: 'you', path: '/feed/you', platforms: BOTH, login: true, notes: 'watch later / playlists shelves' },
+    { name: 'you', path: '/feed/you', platforms: ['desktop'], login: true, notes: 'watch later / playlists shelves (m.youtube.com shows no videos here)' },
 ];
