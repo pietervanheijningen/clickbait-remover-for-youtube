@@ -44,6 +44,7 @@
     "*://www.youtube.com/*",
     "*://m.youtube.com/*",
     "*://i.ytimg.com/*",
+    "*://i1.ytimg.com/*",
     "*://i9.ytimg.com/*"
   ],
   "browser_specific_settings": {

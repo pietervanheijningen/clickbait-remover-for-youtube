@@ -72,6 +72,7 @@ chrome.storage.sync.get(['preferred_thumbnail_file'], function (storage) {
  *   https://i.ytimg.com/vi/<id>/oardefault.jpg, oar2.jpg, sardefault.jpg  (Shorts, portrait)
  *   https://i.ytimg.com/vi_webp/<id>/maxresdefault.webp         (watch page poster, end-screen cards)
  *   https://i9.ytimg.com/vi/<id>/...                            (alternate host)
+ *   https://i1.ytimg.com/vi/<id>/...                            (alternate host, end screen)
  * Groups: \1 = vi|vi_webp, \2 = video id,
  *         \3 = jpg|webp (kept, the frames exist in both formats), \4 = query string.
  * The signed `sqp`/`rs` query is carried over: the server ignores it for the frames.
@@ -91,7 +92,7 @@ function redirectRule(id, coverNames, frameName) {
             }
         },
         "condition": {
-            "regexFilter": `^https://i9?\\.ytimg\\.com/(vi|vi_webp)/([^/]+)/${coverNames}(?:_custom_[0-9]+)?\\.(jpg|webp)(.*)`,
+            "regexFilter": `^https://i[19]?\\.ytimg\\.com/(vi|vi_webp)/([^/]+)/${coverNames}(?:_custom_[0-9]+)?\\.(jpg|webp)(.*)`,
             "resourceTypes": [
                 "image"
             ]
@@ -121,7 +122,7 @@ function thumbnailRedirectRules(frame) {
                 "type": "allow"
             },
             "condition": {
-                "regexFilter": "^https://i9?\\.ytimg\\.com/(vi|vi_webp)/[^?]*\\?(.*&)?(v=|cbr_original)",
+                "regexFilter": "^https://i[19]?\\.ytimg\\.com/(vi|vi_webp)/[^?]*\\?(.*&)?(v=|cbr_original)",
                 "resourceTypes": [
                     "image"
                 ]

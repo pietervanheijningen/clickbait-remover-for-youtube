@@ -97,7 +97,7 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
      * Chapter frames ("hqdefault_26000.jpg") do not match: "_26000" is not "_custom_N".
      * Must stay in sync with the redirect rules in background.js.
      */
-    const THUMBNAIL = /(https:\/\/i9?\.ytimg\.com\/(?:vi|vi_webp)\/[^/]+\/)(default|hqdefault|mqdefault|sddefault|hq720|hq[123]|oardefault|sardefault|oar[123]|maxresdefault|maxres[123])(_custom_[0-9]+)?\.(jpg|webp)/;
+    const THUMBNAIL = /(https:\/\/i[19]?\.ytimg\.com\/(?:vi|vi_webp)\/[^/]+\/)(default|hqdefault|mqdefault|sddefault|hq720|hq[123]|oardefault|sardefault|oar[123]|maxresdefault|maxres[123])(_custom_[0-9]+)?\.(jpg|webp)/;
 
     /**
      * The file to show for a cover/frame name, given the chosen option

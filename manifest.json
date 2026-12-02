@@ -42,6 +42,7 @@
     "*://www.youtube.com/*",
     "*://m.youtube.com/*",
     "*://i.ytimg.com/*",
+    "*://i1.ytimg.com/*",
     "*://i9.ytimg.com/*"
   ]
 }
