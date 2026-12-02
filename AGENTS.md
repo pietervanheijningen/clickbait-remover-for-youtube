@@ -32,14 +32,13 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 
 **Titles** are pure CSS: one `<style>` element (`window.styleElement`) using `text-transform` and `::first-letter` / `::first-line` on YouTube selectors (`#video-title`, `.ytp-videowall-still-info-title`, and mobile `m.youtube.com` selectors). If YouTube changes its markup, the selector lists are what break.
 
-**Re-injection:** when the background script starts (install, update, or browser start) it calls `scripting.executeScript` on open `www.youtube.com` tabs. `youtube.js` uses `typeof window.styleElement === 'undefined'` as its "already injected" guard.
+**Re-injection:** when the background script starts (install, update, or browser start) it calls `scripting.executeScript` on open `www.youtube.com` and `m.youtube.com` tabs (`YOUTUBE_TABS`). `youtube.js` uses `typeof window.styleElement === 'undefined'` as its "already injected" guard.
 
 ## Gotchas
 
 - When editing the thumbnail regex, keep it in sync in three places: the DNR `regexFilter` in `background.js`, and both the `<img>` and background-image matchers in `youtube.js`. Note that the DNR rule matches the *source* names (`default|hqdefault|mqdefault|sddefault|hq720`) and `youtube.js` matches *already rewritten* names (`hq1|hq2|hq3|hqdefault|mqdefault|hq720`).
 - **The Firefox build is currently broken** (a fix is planned). `firefox_manifest.json` is MV2 (`webRequest`, `browser_action`, persistent background), but the shared `background.js` uses MV3-only APIs (`declarativeNetRequest`, `scripting`). For now, target Chrome and don't spend effort keeping Firefox working unless asked.
 - The two manifests have separate `version` fields. They are meant to move together, but Firefox has been left behind on purpose for now (Chrome `0.9.1`, Firefox `0.9`). When releasing, bump only `manifest.json` until Firefox is fixed.
-- **Known bug (to fix):** re-injection on startup in `background.js` only queries `www.youtube.com` tabs, so open `m.youtube.com` tabs get neither the content script nor the settings broadcast. The `storage.onChanged` relay has the same `www`-only query. Leave it alone unless the task is to fix it.
 - Code style: 4-space indent, `function` callbacks, `chrome.*` callback APIs (no promises/async), no modules.
 
 ## Rules for agents

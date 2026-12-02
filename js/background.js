@@ -1,3 +1,6 @@
+// Desktop and mobile YouTube: both run the content script (see manifest.json).
+const YOUTUBE_TABS = ['*://www.youtube.com/*', '*://m.youtube.com/*'];
+
 chrome.runtime.onInstalled.addListener(function ({reason}) {
     if (reason === 'install') {
         // default values
@@ -16,7 +19,7 @@ chrome.storage.onChanged.addListener(function (changes) {
         setupThumbnailRedirectListeners(changes.preferred_thumbnail_file.newValue);
     }
 
-    chrome.tabs.query({url: '*://www.youtube.com/*'}, function (tabs) {
+    chrome.tabs.query({url: YOUTUBE_TABS}, function (tabs) {
         tabs.forEach(function (tab) {
             chrome.tabs.sendMessage(tab.id, changes);
         })
@@ -31,7 +34,7 @@ chrome.storage.sync.get(['preferred_thumbnail_file'], function (storage) {
 
     setupThumbnailRedirectListeners(storage.preferred_thumbnail_file);
 
-    chrome.tabs.query({url: '*://www.youtube.com/*'}, function (tabs) {
+    chrome.tabs.query({url: YOUTUBE_TABS}, function (tabs) {
         tabs.forEach(function (tab) {
             chrome.scripting.executeScript({
                     target: {
