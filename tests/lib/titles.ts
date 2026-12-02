@@ -103,7 +103,13 @@ export async function expectTitlesFormatted(page: Page, platform: Platform, form
     let results: TitleResult[] = [];
     const deadline = Date.now() + 20_000;
     while (true) {
-        results = await collectTitles(page, platform, format, options);
+        try {
+            results = await collectTitles(page, platform, format, options);
+        } catch (e) {
+            // YouTube sometimes reloads the page right after it loads (seen in Firefox): try again.
+            if (!/Execution context was destroyed/.test(String(e)) || Date.now() > deadline) throw e;
+            results = [];
+        }
         if ((results.length >= min && results.every(r => r.ok)) || Date.now() > deadline) break;
         await page.waitForTimeout(500);
     }
