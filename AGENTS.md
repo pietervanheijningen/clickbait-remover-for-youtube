@@ -7,7 +7,7 @@ Browser extension (Chrome + Firefox) that de-clickbaits YouTube: swaps video thu
 | Path | Role |
 |---|---|
 | `manifest.json` | Chrome, Manifest V3. Source of truth for the version. |
-| `firefox_manifest.json` | Firefox, Manifest V2. Swapped in as `manifest.json` only when zipping. |
+| `firefox_manifest.json` | Firefox, Manifest V3 (`background.scripts`, Firefox 128+). Swapped in as `manifest.json` only when zipping. |
 | `js/background.js` | Service worker. Owns the thumbnail redirect rule and relays settings changes to tabs. |
 | `js/youtube.js` | Content script on `www.`/`m.youtube.com`. Injects title CSS; rewrites thumbnails already on the page. |
 | `js/options_popup.js` + `options_popup.html` | Toolbar popup: two radio groups, i18n, donate screen. |
@@ -36,7 +36,9 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 2. *Fallback:* when a frame doesn't exist (premieres, brand-new uploads), i.ytimg.com returns a 120x90 grey placeholder. `youtube.js` detects that on image `load`/`error` and reloads the original cover with `cbr_original` added, which rule 4 lets through.
 3. *DOM level (live switching only):* `updateThumbnails()` rewrites `src` on `<img>` elements and inline `background-image` styles that are already loaded, using the same name mapping (`replacementName()`), and appends `stringtokillcache` to bypass the cache.
 
-**Titles** are pure CSS: one `<style>` element (`window.styleElement`) using `text-transform` and `::first-letter` / `::first-line` on YouTube selectors (`#video-title`, `.ytp-videowall-still-info-title`, and mobile `m.youtube.com` selectors). If YouTube changes its markup, the selector lists are what break.
+**Titles** are pure CSS, on purpose (keep it that way): one `<style>` element (`window.styleElement`) built by `titleRule()` from the `TITLE_SELECTORS` list in `youtube.js`, using `text-transform: lowercase` plus `::first-letter` (capitalise sentence) or `::first-line` (capitalise words). Those pseudo-elements need `display: block`. If YouTube changes its markup, `TITLE_SELECTORS` is what breaks. Don't list both an element and one nested in it: nested `::first-line` rules break each other. Known CSS limits, accepted and mirrored in the tests (`_tests/lib/titles.ts`):
+- A leading emoji is taken as the "first letter", so the next letter stays lowercase.
+- Capitalise words only applies to the first rendered line. Firefox doesn't combine `::first-line` capitalize with lowercase, so the first line keeps the original casing apart from the first letters.
 
 **Re-injection:** when the background script starts (install, update, or browser start) it calls `scripting.executeScript` on open `www.youtube.com` and `m.youtube.com` tabs (`YOUTUBE_TABS`). `youtube.js` uses `typeof window.styleElement === 'undefined'` as its "already injected" guard.
 
@@ -44,8 +46,8 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 
 - When adding a thumbnail name, keep `background.js` (`thumbnailRedirectRules`) and `youtube.js` (`THUMBNAIL`, `replacementName`) in sync. Check which files exist first (`curl -I https://i.ytimg.com/vi/<id>/<name>.jpg`): frames don't exist for every video.
 - Adding a rule needs no new permission (DNR rules are covered by `declarativeNetRequestWithHostAccess`).
-- **The Firefox build is currently broken** (a fix is planned). `firefox_manifest.json` is MV2 (`webRequest`, `browser_action`, persistent background), but the shared `background.js` uses MV3-only APIs (`declarativeNetRequest`, `scripting`). For now, target Chrome and don't spend effort keeping Firefox working unless asked.
-- The two manifests have separate `version` fields. They are meant to move together, but Firefox has been left behind on purpose for now (Chrome `0.9.1`, Firefox `0.9`). When releasing, bump only `manifest.json` until Firefox is fixed.
+- Both manifests are MV3 and share all JS. Firefox differs in `background.scripts` (no service worker) and `browser_specific_settings`. Keep their `permissions` / `host_permissions` in sync.
+- The two manifests have separate `version` fields that move together: bump both when releasing.
 - Code style: 4-space indent, `function` callbacks, `chrome.*` callback APIs (no promises/async), no modules.
 
 ## Rules for agents
@@ -62,4 +64,4 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 - **Package:** `./createZips.sh` (needs `zip`). It temporarily renames the manifests, so don't run it with uncommitted manifest edits you can't recover.
 - **Add a translation:** copy `_locales/en/messages.json` to `_locales/<code>/` and translate the `message` values only. Popup text uses `data-localize="__MSG_key__"`; the English text in the HTML is a fallback.
 - **Add a setting:** add the radio inputs (`name` = storage key) to `options_popup.html`, add the key to `optionKeys` in `options_popup.js`, add a default in `background.js` `onInstalled`, add a `case` in `youtube.js`'s message handler, and add locale strings to **every** locale.
-- **Release:** bump `version` in `manifest.json`, add a `changelog.md` entry, then run `createZips.sh`. The maintainer uploads to the stores.
+- **Release:** bump `version` in both manifests, add a `changelog.md` entry, then run `createZips.sh`. The maintainer uploads to the stores.
