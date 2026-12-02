@@ -28,7 +28,7 @@ Env vars: `WORKERS`, `RETRIES` (default 1, since YouTube is a live site), `LOGIN
 - **`specs/thumbnails.spec.ts`**: for every page in `lib/pages.ts` (search, live search, watch page, mix playlist,
   channel videos/home/shorts/streams/playlists, plus home/subscriptions/history/You when logged in):
   thumbnails are replaced on page load and after scrolling (lazy loading), and none render as broken (grey) tiles.
-  Also the end-screen video wall.
+  Also the end screen ("up next" card and stills grid) when a video ends.
 - **`specs/titles.spec.ts`**: titles are re-cased on those pages, and every title format renders correctly.
 - **`specs/settings.spec.ts`**: defaults after install, the popup, and changing a setting updates an open page
   (thumbnails and titles) without a reload.
@@ -40,7 +40,9 @@ The extension is the repo root, mounted read-only. Tests copy the same files `cr
 
 - **Thumbnails**: the extension redirects image requests (`declarativeNetRequest`), which doesn't change `img.src`.
   So `lib/thumbnails.ts` follows every `i*.ytimg.com/vi*/…` request through its redirects and classifies the file
-  that finally loaded: `hq1/2/3` = replaced, other auto-frames = neutral, anything else = original (failure).
+  that finally loaded: `hqN` / `oarN` (Shorts) / `maxresN` = replaced, other auto-frames = neutral, live streams and
+  `cbr_original` fallbacks (frame doesn't exist) = allowed originals, anything else = original (failure). In Firefox the
+  redirect isn't visible, so only the final file is checked.
   Failures are grouped by URL pattern, e.g. `NOT REPLACED: i.ytimg.com/vi/<id>/oar2.jpg` or
   `REPLACEMENT BROKEN (HTTP 404): …/hq720.jpg -> …/hq1.jpg`. Each test attaches `thumbnails.json` with every load.
 - **Titles**: `lib/titles.ts` has the test's own list of YouTube title selectors (independent from the extension's CSS),

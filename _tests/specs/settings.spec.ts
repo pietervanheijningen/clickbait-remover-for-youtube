@@ -35,7 +35,7 @@ test('switching thumbnail frame updates an open page', { tag }, async ({ ext, pa
 
     // Mark the <img>s whose image the extension already replaced with hq1.
     // (Thumbnail types the extension doesn't handle at all are covered by thumbnails.spec.ts.)
-    const replacedSrcs = (await thumbs.loads()).filter(l => l.kind === 'replaced').map(l => l.requestedUrl);
+    const replacedSrcs = (await thumbs.loads()).filter(l => l.kind === 'replaced' && l.redirected).map(l => l.requestedUrl);
     expect(replacedSrcs.length, 'some thumbnails should be replaced before switching').toBeGreaterThan(0);
     await page.evaluate(srcs => {
         for (const img of document.querySelectorAll('img')) if (srcs.includes(img.src)) img.dataset.cbrTest = 'replaced';
@@ -48,15 +48,15 @@ test('switching thumbnail frame updates an open page', { tag }, async ({ ext, pa
     // Images already on the page are swapped in place...
     await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('img[data-cbr-test]')]
         .map(img => img.src.match(/\/([^/?]+)(\?|$)/)?.[1])
-        .filter(file => !file?.startsWith('hq2.'))), {
+        .filter(file => !/^(hq|oar|maxres)2\./.test(file ?? ''))), {
         message: 'already-replaced thumbnails should switch to hq2 without a reload',
     }).toEqual([]);
 
     // ...and nothing loaded afterwards (including by scrolling) still uses hq1.
     await scrollDown(page, 3);
     await waitForThumbnails(page, thumbs, { since: mark, min: 3 });
-    const after = (await thumbs.loads(mark)).filter(l => l.kind === 'replaced');
-    expect(after.filter(l => !l.file.startsWith('hq2.')).map(l => l.finalUrl), 'replaced thumbnails loaded after the switch should be hq2').toEqual([]);
+    const after = (await thumbs.loads(mark)).filter(l => l.kind === 'replaced' && l.redirected);
+    expect(after.filter(l => l.frame !== '2').map(l => l.finalUrl), 'replaced thumbnails loaded after the switch should be frame 2').toEqual([]);
     expect(after.length).toBeGreaterThan(0);
 });
 
@@ -71,7 +71,8 @@ test("switching thumbnails to 'do not modify' restores originals on an open page
     await waitForThumbnails(page, thumbs, { since: mark, min: 3 });
 
     const loads = await thumbs.loads(mark);
-    const replaced = loads.filter(l => l.kind === 'replaced');
+    // oar2 is excluded: YouTube itself serves it as the Shorts cover (and Firefox can't show us redirects).
+    const replaced = loads.filter(l => l.kind === 'replaced' && l.redirected && !l.file.startsWith('oar2.'));
     expect(replaced.map(l => l.finalUrl), "no thumbnails should be replaced after choosing 'do not modify'").toEqual([]);
     expect(loads.filter(l => l.kind === 'original').length).toBeGreaterThan(0);
 });

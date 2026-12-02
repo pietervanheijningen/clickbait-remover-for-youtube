@@ -56,8 +56,8 @@ export const test = base.extend<Options & Fixtures>({
         }
     },
 
-    thumbs: async ({ page }, use) => {
-        await use(new ThumbnailTracker(page));
+    thumbs: async ({ page, browserName }, use) => {
+        await use(new ThumbnailTracker(page, browserName !== 'firefox'));
     },
 
     open: async ({ page, platform }, use) => {
