@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Browser extension (Chrome + Firefox) that de-clickbaits YouTube: swaps video thumbnails for auto-generated frames and re-cases video titles. Plain JS, no build step, no dependencies, no tests.
+Browser extension (Chrome + Firefox) that de-clickbaits YouTube: swaps video thumbnails for auto-generated frames and re-cases video titles. Plain JS, no build step, no runtime dependencies. End-to-end tests live in `_tests/` (Playwright, run in Docker).
 
 ## Layout
 
@@ -14,6 +14,7 @@ Browser extension (Chrome + Firefox) that de-clickbaits YouTube: swaps video thu
 | `_locales/<lang>/messages.json` | i18n strings (`en` is default). Every locale must keep the same keys. |
 | `createZips.sh` | Builds `chrome.zip` and `firefox.zip` (gitignored). |
 | `changelog.md` | Newest version on top. |
+| `_tests/` | Playwright E2E suites against live YouTube (see `_tests/README.md`). Not shipped. |
 
 ## How it works
 
@@ -45,7 +46,8 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 
 - **Don't** `git commit`, `git push`, or upload to the Chrome Web Store / AMO. The maintainer does these. Leave changes in the working tree.
 - Everything else (code, locales, changelog, version bumps, the donate screen) is fine to edit when the task calls for it.
-- There are no automated tests yet. Verify changes by loading the unpacked extension in Chrome (see below) and checking YouTube.
+- Verify changes with the E2E tests: `_tests/run.sh` (all suites) or e.g. `_tests/run.sh chrome -g titles`. Many tests currently fail because of known extension bugs. Compare against a run on the unchanged code rather than expecting all green.
+- When YouTube adds a new page type, thumbnail URL or title markup, add it to `_tests/lib/pages.ts` / `_tests/lib/titles.ts` so it stays covered.
 
 ## Common tasks
 

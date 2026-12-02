@@ -1,0 +1,12 @@
+{
+  "name": "clickbait-remover-e2e",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end tests for Clickbait Remover for Youtube. Run via ./run.sh (Docker).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
