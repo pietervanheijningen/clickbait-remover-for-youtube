@@ -2,7 +2,7 @@
 import { expect, hasLogin, test } from '../fixtures';
 import { PAGES } from '../lib/pages';
 import { expectNoBrokenThumbnails, expectThumbnailsReplaced, waitForThumbnails } from '../lib/thumbnails';
-import { scrollDown } from '../lib/youtube';
+import { playPastAds, scrollDown } from '../lib/youtube';
 
 for (const p of PAGES) {
     const tag = p.platforms.map(x => `@${x}`);
@@ -49,5 +49,37 @@ test.describe('thumbnails: end-screen video wall', () => {
         await page.locator('.ytp-autonav-endscreen-upnext-thumbnail, .ytp-modern-videowall-still-image, .ytp-videowall-still-image').first().waitFor({ state: 'attached', timeout: 10_000 });
         await waitForThumbnails(page, thumbs, { since: mark, min: 1 });
         await expectThumbnailsReplaced(await thumbs.loads(mark), { expected: 'hq1', ignoreVideoIds: [id] }, testInfo);
+    });
+});
+
+// End-screen elements creators place over the last seconds of a video ("end cards").
+// Their image is a CSS background (.ytp-ce-covering-image), loaded from vi_webp/<id>/maxresdefault.webp.
+test.describe('thumbnails: end cards', () => {
+    // A long MrBeast video: they always have end cards. Replace it if it loses them.
+    const id = '6C-xmYnZ_Rc';
+    test('replaced, and switched live', { tag: ['@desktop'] }, async ({ ext, page, open, thumbs }, testInfo) => {
+        test.setTimeout(240_000);
+        await open(`/watch?v=${id}`);
+        await playPastAds(page);
+        // Paused near the end: the cards show, and the video can't end and autoplay the next one.
+        await page.evaluate(() => { const v = document.querySelector<HTMLVideoElement>('#movie_player video')!; v.pause(); v.currentTime = v.duration - 15; });
+        const card = page.locator('.ytp-ce-video .ytp-ce-covering-image').first();
+        await card.waitFor({ state: 'attached', timeout: 30_000 });
+        const cardVideoId = (await card.getAttribute('style'))?.match(/\/vi(?:_webp)?\/([^/]+)\//)?.[1];
+        expect(cardVideoId, 'end card should show a video thumbnail').toBeTruthy();
+
+        await waitForThumbnails(page, thumbs, { min: 1 });
+        const cardLoads = (await thumbs.loads()).filter(l => l.videoId === cardVideoId);
+        expect(cardLoads.length, 'the end card thumbnail should have been requested').toBeGreaterThan(0);
+        await expectThumbnailsReplaced(cardLoads, { expected: 'hq1' }, testInfo);
+
+        // Switching the setting updates the card that is already on screen.
+        const mark = thumbs.mark();
+        await ext.setSetting('preferred_thumbnail_file', 'hq3');
+        await page.bringToFront();
+        await expect.poll(async () => (await thumbs.loads(mark)).filter(l => l.videoId === cardVideoId && l.frame === '3' && !l.failure && (l.status ?? 200) < 400).length, {
+            message: 'the end card should switch to frame 3 without a reload',
+            timeout: 15_000,
+        }).toBeGreaterThan(0);
     });
 });

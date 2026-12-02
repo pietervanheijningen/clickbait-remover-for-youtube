@@ -75,3 +75,23 @@ export async function scrollDown(page: Page, times = 4) {
         await page.waitForTimeout(1200);
     }
 }
+
+/** Starts the watch page's video (muted) and waits until any pre-roll ads are over. */
+export async function playPastAds(page: Page, { timeout = 120_000 } = {}) {
+    const deadline = Date.now() + timeout;
+    while (Date.now() < deadline) {
+        const state = await page.evaluate(() => {
+            const video = document.querySelector<HTMLVideoElement>('#movie_player video, video');
+            if (video) {
+                video.muted = true;
+                if (video.paused) video.play().catch(() => {});
+            }
+            const ad = !!document.querySelector('#movie_player')?.className.includes('ad-showing');
+            return { ad, playing: !!video && !video.paused && video.currentTime > 0.5 && video.duration > 0 };
+        });
+        if (!state.ad && state.playing) return;
+        await page.locator('.ytp-skip-ad-button, .ytp-ad-skip-button-modern').first().click({ timeout: 500 }).catch(() => {});
+        await page.waitForTimeout(1000);
+    }
+    throw new Error('the video never started playing (ads or a bot check?)');
+}
