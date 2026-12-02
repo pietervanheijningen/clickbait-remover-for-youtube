@@ -1,3 +1,15 @@
+## 2.0
+- Update the Firefox version & finally update to manifest v3 (Thanks AlexisTrouve!)
+- Fix Shorts thumbnails not being affected
+- Fix large thumbnails on the watch page and in end cards
+- Fix webp thumbnails (playlists, mixes, mobile)
+- Keep the original thumbnail for live streams and for videos that have no frames yet (premieres, new uploads), instead of erroring and showing a gray placeholder
+- Fix re-casing titles in YouTube's new layout
+- Changing a setting now also live updates m.youtube.com tabs
+- Add Traditional Chinese translations (Thanks PeterDaveHello!)
+- **Future development**: Full E2E test suite to quickly find & patch changes to thumbnails
+- **New permission**: i1.ytimg.com, a thumbnail domain YouTube now also sometimes uses, often in end cards
+
 ## 0.9.1
 - Add swedish translations
 - Add implementation for new thumbnail subdomain i9.ytimg.com
