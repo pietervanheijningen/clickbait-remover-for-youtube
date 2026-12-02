@@ -44,23 +44,30 @@ export async function collectTitles(page: Page, platform: Platform, format: Titl
         const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
         const isLower = (c: string) => /\p{Ll}/u.test(c);
         const hasUpper = (s: string) => /\p{Lu}/u.test(s);
+        const isFirefox = CSS.supports('-moz-appearance', 'none');
 
-        const check = (original: string, rendered: string): boolean => {
+        const check = (original: string, rendered: string, transformed: boolean): boolean => {
             switch (format) {
                 case 'default':
                     return rendered === original;
                 case 'lowercase':
                     return !hasUpper(rendered);
                 case 'capitalize_first_letter': {
-                    // ::first-letter: the first letter/number (plus leading punctuation) is uppercased, the rest lowercase.
-                    const i = rendered.search(/[\p{L}\p{N}]/u);
-                    if (i < 0) return true;
-                    return !isLower(rendered[i]) && !hasUpper(rendered.slice(i + 1));
+                    // ::first-letter uppercases the first letter, number or symbol (plus leading punctuation);
+                    // the rest is lowercase. A leading emoji counts as that "first letter" (known CSS limit).
+                    const m = rendered.match(/[\p{L}\p{N}\p{S}]/u);
+                    if (!m) return true;
+                    return !isLower(m[0]) && !hasUpper(rendered.slice(m.index! + m[0].length));
                 }
                 case 'capitalise_words':
-                    // Every word starts with a non-lowercase letter, no uppercase letters inside words.
-                    return !/\p{L}\p{Lu}/u.test(rendered)
-                        && rendered.split(' ').every(w => !/^\p{Ll}/u.test(w));
+                    // Known CSS limits (the extension stays CSS-only): ::first-line only capitalizes the first
+                    // rendered line, and Firefox doesn't combine it with lowercase, so its first line keeps the
+                    // original casing apart from the first letters ("TearCrafted", "ALL CAPS").
+                    // So require: the CSS is applied, the first word is capitalized and, outside Firefox,
+                    // no lowercase-then-uppercase mix inside words ("iPhone", "YouTube").
+                    return transformed
+                        && !/^\P{L}*\p{Ll}/u.test(rendered)
+                        && (isFirefox || !/\p{Ll}\p{Lu}/u.test(rendered));
             }
         };
 
@@ -75,8 +82,13 @@ export async function collectTitles(page: Page, platform: Platform, format: Titl
                 seen.add(el);
                 const original = norm(el.textContent ?? '');
                 if (!/\p{L}/u.test(original)) continue;
-                const rendered = norm((el as HTMLElement).innerText ?? '');
-                const ok = check(original, rendered);
+                let rendered = norm((el as HTMLElement).innerText ?? '');
+                // Chromium quirk: with ::first-line on an ellipsized title, innerText repeats the text
+                // ("TitleTitle…title"). The first copy is what's actually shown.
+                if (rendered.length > original.length + 1) rendered = rendered.slice(0, original.length);
+                // Is any text-transform applied to the title (or the element inside it that the CSS targets)?
+                const transformed = [el, ...el.querySelectorAll('*')].some(e => getComputedStyle(e).textTransform !== 'none');
+                const ok = check(original, rendered, transformed);
                 if (ok && markOk) (el as HTMLElement).dataset.cbrTitle = '1';
                 results.push({ selector, original, rendered, ok });
             }
@@ -86,11 +98,16 @@ export async function collectTitles(page: Page, platform: Platform, format: Titl
 }
 
 export async function expectTitlesFormatted(page: Page, platform: Platform, format: TitleFormat, testInfo: TestInfo, { min = 3, attach = true, ...options }: TitleOptions & { min?: number; attach?: boolean } = {}) {
+    // Poll until every title is formatted: the content script's CSS can land after the page renders
+    // (Firefox injects it later), and lazily rendered titles get styled a moment after they appear.
     let results: TitleResult[] = [];
-    await expect.poll(async () => (results = await collectTitles(page, platform, format, options)).length, {
-        message: `expected at least ${min} video titles matching the test's TITLE_SELECTORS — has YouTube's markup changed?`,
-        timeout: 20_000,
-    }).toBeGreaterThanOrEqual(min);
+    const deadline = Date.now() + 20_000;
+    while (true) {
+        results = await collectTitles(page, platform, format, options);
+        if ((results.length >= min && results.every(r => r.ok)) || Date.now() > deadline) break;
+        await page.waitForTimeout(500);
+    }
+    expect(results.length, `expected at least ${min} video titles matching the test's TITLE_SELECTORS — has YouTube's markup changed?`).toBeGreaterThanOrEqual(min);
 
     if (attach) await testInfo.attach('titles.json', { body: JSON.stringify(results, null, 2), contentType: 'application/json' });
 

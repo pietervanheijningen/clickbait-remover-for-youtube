@@ -47,7 +47,8 @@ The extension is the repo root, mounted read-only. Tests copy the same files `cr
   `REPLACEMENT BROKEN (HTTP 404): …/hq720.jpg -> …/hq1.jpg`. Each test attaches `thumbnails.json` with every load.
 - **Titles**: `lib/titles.ts` has the test's own list of YouTube title selectors (independent from the extension's CSS),
   and compares what the browser renders (`innerText`, which applies `text-transform`) against each format's rules.
-  Each test attaches `titles.json`.
+  It polls until all titles match (the CSS can land after the page renders). The rules accept the extension's known
+  CSS-only limits (see the comments in `lib/titles.ts`). Each test attaches `titles.json`.
 - New YouTube page types: add them to `lib/pages.ts`. New title markup: add the selector to `TITLE_SELECTORS`.
 
 ## Firefox notes

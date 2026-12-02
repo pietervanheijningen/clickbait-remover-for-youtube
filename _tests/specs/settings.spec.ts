@@ -81,22 +81,17 @@ test('switching title format updates an open page', { tag }, async ({ ext, page,
     await open(SEARCH);
     // Only follow titles that were formatted correctly before switching; which
     // title types aren't handled at all is covered by titles.spec.ts.
-    const before = await collectTitles(page, platform, 'capitalize_first_letter', { markOk: true });
-    expect(before.filter(t => t.ok).length, 'some titles should be formatted before switching').toBeGreaterThan(2);
+    // Wait for the CSS to be applied before marking (Firefox injects it after the page renders).
+    await expect.poll(async () => (await collectTitles(page, platform, 'capitalize_first_letter', { markOk: true })).filter(t => t.ok).length,
+        { message: 'some titles should be formatted before switching', timeout: 20_000 }).toBeGreaterThan(2);
     const marked = { selectors: ['[data-cbr-title]'], attach: false };
 
     for (const format of ['lowercase', 'capitalise_words', 'default', 'capitalize_first_letter'] as const) {
         await test.step(`switch to '${format}'`, async () => {
             await ext.setSetting('video_title_format', format);
             await page.bringToFront();
-            await expect.poll(async () => {
-                try {
-                    await expectTitlesFormatted(page, platform, format, testInfo, marked);
-                    return 'ok';
-                } catch (e) {
-                    return String((e as Error).message).split('\n').slice(0, 4).join('\n');
-                }
-            }, { message: `titles should switch to '${format}' without a reload` }).toBe('ok');
+            // expectTitlesFormatted polls until the titles switch (or 20 s pass).
+            await expectTitlesFormatted(page, platform, format, testInfo, marked);
         });
     }
 });
