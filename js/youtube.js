@@ -97,18 +97,21 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
      * Chapter frames ("hqdefault_26000.jpg") do not match: "_26000" is not "_custom_N".
      * Must stay in sync with the redirect rules in background.js.
      */
-    const THUMBNAIL = /(https:\/\/i9?\.ytimg\.com\/(?:vi|vi_webp)\/[^/]+\/)(default|hqdefault|mqdefault|sddefault|hq720|hq[123]|oardefault|sardefault|oar[123])(_custom_[0-9]+)?\.(jpg|webp)/;
+    const THUMBNAIL = /(https:\/\/i9?\.ytimg\.com\/(?:vi|vi_webp)\/[^/]+\/)(default|hqdefault|mqdefault|sddefault|hq720|hq[123]|oardefault|sardefault|oar[123]|maxresdefault|maxres[123])(_custom_[0-9]+)?\.(jpg|webp)/;
 
     /**
      * The file to show for a cover/frame name, given the chosen option
-     * ('hq1'..'hq3' or 'hqdefault' for "do not modify"). Shorts use portrait oarN frames.
+     * ('hq1'..'hq3' or 'hqdefault' for "do not modify"). Shorts use portrait oarN frames,
+     * large covers maxresN.
      */
     function replacementName(name, newImage) {
-        const isShorts = /^(oar|sar)/.test(name);
-        if (newImage === 'hqdefault') {
-            return isShorts ? 'oardefault' : 'hqdefault';
+        let kind = 'hq';
+        if (/^(oar|sar)/.test(name)) {
+            kind = 'oar'; // Shorts, portrait
+        } else if (/^maxres/.test(name)) {
+            kind = 'maxres'; // 1280x720
         }
-        return (isShorts ? 'oar' : 'hq') + newImage.slice(2);
+        return kind + (newImage === 'hqdefault' ? 'default' : newImage.slice(2));
     }
 
     /** Swaps the thumbnail file inside `text` (a URL or style attribute), keeping its extension. */
@@ -137,7 +140,7 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
             }
         }
 
-        let backgroundImgElements = document.querySelectorAll('.ytp-videowall-still-image, .iv-card-image');
+        let backgroundImgElements = document.querySelectorAll('.ytp-videowall-still-image, .iv-card-image, .ytp-ce-covering-image');
 
         for (let i = 0; i < backgroundImgElements.length; i++) {
             let styleAttribute = backgroundImgElements[i].getAttribute('style');

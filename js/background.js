@@ -70,6 +70,7 @@ chrome.storage.sync.get(['preferred_thumbnail_file'], function (storage) {
  *   https://i.ytimg.com/vi/<id>/hq720_custom_2.jpg?sqp=...     (A/B-tested covers)
  *   https://i.ytimg.com/vi_webp/<id>/hqdefault.webp            (playlists/mixes)
  *   https://i.ytimg.com/vi/<id>/oardefault.jpg, oar2.jpg, sardefault.jpg  (Shorts, portrait)
+ *   https://i.ytimg.com/vi_webp/<id>/maxresdefault.webp         (watch page poster, end-screen cards)
  *   https://i9.ytimg.com/vi/<id>/...                            (alternate host)
  * Groups: \1 = vi|vi_webp, \2 = video id,
  *         \3 = jpg|webp (kept, the frames exist in both formats), \4 = query string.
@@ -77,7 +78,7 @@ chrome.storage.sync.get(['preferred_thumbnail_file'], function (storage) {
  * Deliberately NOT captured: `hqdefault_<ms>.jpg` (chapter frames, already taken
  * from the video) and `an_webp/.../mqdefault_6s.webp` (animated hover previews).
  */
-const REDIRECT_RULE_IDS = [1, 2];
+const REDIRECT_RULE_IDS = [1, 2, 3];
 
 function redirectRule(id, coverNames, frameName) {
     return {
@@ -106,7 +107,9 @@ function thumbnailRedirectRules(frame) {
         // Shorts covers -> oar1/oar2/oar3 (portrait, same aspect ratio).
         // YouTube itself often shows oar2, which is usually identical to the Shorts cover;
         // when the middle frame is chosen it is left alone (redirecting it to itself would loop).
-        redirectRule(2, frame === '2' ? '(?:oardefault|sardefault)' : '(?:oardefault|oar2|sardefault)', `oar${frame}`)
+        redirectRule(2, frame === '2' ? '(?:oardefault|sardefault)' : '(?:oardefault|oar2|sardefault)', `oar${frame}`),
+        // Large covers (watch page poster, end-screen cards) -> maxres1/2/3 (1280x720).
+        redirectRule(3, 'maxresdefault', `maxres${frame}`)
     ];
 }
 
