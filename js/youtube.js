@@ -91,27 +91,40 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
     }
 
     /*
-     * Cover or frame file name inside a thumbnail URL, e.g. ".../vi/<id>/hq720_custom_2.jpg"
-     * or ".../vi_webp/<id>/hqdefault.webp". Group 1 = name (+ _custom_N), group 2 = extension.
+     * A cover or frame inside a thumbnail URL, e.g. ".../vi/<id>/hq720_custom_2.jpg",
+     * ".../vi_webp/<id>/hqdefault.webp" or ".../vi/<id>/oardefault.jpg" (Shorts).
+     * Groups: 1 = everything before the name, 2 = name, 3 = _custom_N, 4 = extension.
      * Chapter frames ("hqdefault_26000.jpg") do not match: "_26000" is not "_custom_N".
-     * Must stay in sync with the DNR rule in background.js.
+     * Must stay in sync with the redirect rules in background.js.
      */
-    const THUMBNAIL_FILE = /\/(?:vi|vi_webp)\/[^/]+\/((?:hq1|hq2|hq3|default|hqdefault|mqdefault|sddefault|hq720)(?:_custom_[0-9]+)?)\.(jpg|webp)/;
+    const THUMBNAIL = /(https:\/\/i9?\.ytimg\.com\/(?:vi|vi_webp)\/[^/]+\/)(default|hqdefault|mqdefault|sddefault|hq720|hq[123]|oardefault|sardefault|oar[123])(_custom_[0-9]+)?\.(jpg|webp)/;
 
-    /** Replaces the file name of a thumbnail URL found in `text`, keeping its extension. */
+    /**
+     * The file to show for a cover/frame name, given the chosen option
+     * ('hq1'..'hq3' or 'hqdefault' for "do not modify"). Shorts use portrait oarN frames.
+     */
+    function replacementName(name, newImage) {
+        const isShorts = /^(oar|sar)/.test(name);
+        if (newImage === 'hqdefault') {
+            return isShorts ? 'oardefault' : 'hqdefault';
+        }
+        return (isShorts ? 'oar' : 'hq') + newImage.slice(2);
+    }
+
+    /** Swaps the thumbnail file inside `text` (a URL or style attribute), keeping its extension. */
     function swapThumbnailFile(text, newImage) {
-        return text.replace(THUMBNAIL_FILE, function (match, name, extension) {
-            return match.slice(0, match.length - name.length - extension.length - 1) + `${newImage}.${extension}`;
+        return text.replace(THUMBNAIL, function (match, prefix, name, custom, extension) {
+            return prefix + replacementName(name, newImage) + '.' + extension;
         });
     }
 
     // Called when the user changes the preferred image in the popup: images already on
-    // screen were fetched before the new DNR rule, so their URLs are rewritten here.
+    // screen were fetched before the new redirect rules, so their URLs are rewritten here.
     function updateThumbnails(newImage) {
         let imgElements = document.getElementsByTagName('img');
 
         for (let i = 0; i < imgElements.length; i++) {
-            if (/^https:\/\/i9?\.ytimg\.com\//.test(imgElements[i].src) && THUMBNAIL_FILE.test(imgElements[i].src)) {
+            if (THUMBNAIL.test(imgElements[i].src)) {
 
                 let url = swapThumbnailFile(imgElements[i].src, newImage);
 
@@ -129,7 +142,7 @@ if (typeof window.styleElement === 'undefined') { // shitty way to detect if scr
         for (let i = 0; i < backgroundImgElements.length; i++) {
             let styleAttribute = backgroundImgElements[i].getAttribute('style');
 
-            if (styleAttribute && /https:\/\/i9?\.ytimg\.com\//.test(styleAttribute) && THUMBNAIL_FILE.test(styleAttribute)) {
+            if (styleAttribute && THUMBNAIL.test(styleAttribute)) {
 
                 let newStyleAttribute = swapThumbnailFile(styleAttribute, newImage);
 

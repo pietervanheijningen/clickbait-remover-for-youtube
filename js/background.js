@@ -63,45 +63,62 @@ chrome.storage.sync.get(['preferred_thumbnail_file'], function (storage) {
 });
 
 /*
- * Redirects YouTube's cover thumbnails to the auto-generated frames hq1/hq2/hq3.
+ * Redirects YouTube's cover thumbnails to the auto-generated frames of the video.
  *
- * Captured URL shapes (measured on youtube.com, 18/10/2026):
+ * Captured URL shapes (measured on youtube.com):
  *   https://i.ytimg.com/vi/<id>/hq720.jpg?sqp=...&rs=...      (grids, sidebar)
  *   https://i.ytimg.com/vi/<id>/hq720_custom_2.jpg?sqp=...     (A/B-tested covers)
  *   https://i.ytimg.com/vi_webp/<id>/hqdefault.webp            (playlists/mixes)
+ *   https://i.ytimg.com/vi/<id>/oardefault.jpg, oar2.jpg, sardefault.jpg  (Shorts, portrait)
  *   https://i9.ytimg.com/vi/<id>/...                            (alternate host)
- * Groups: \1 = vi|vi_webp, \2 = video id, \3 = cover name, \4 = _custom_N,
- *         \5 = jpg|webp (kept, the frames exist in both formats), \6 = query string.
- * The signed `sqp`/`rs` query is carried over: the server ignores it for hq1/2/3.
+ * Groups: \1 = vi|vi_webp, \2 = video id,
+ *         \3 = jpg|webp (kept, the frames exist in both formats), \4 = query string.
+ * The signed `sqp`/`rs` query is carried over: the server ignores it for the frames.
  * Deliberately NOT captured: `hqdefault_<ms>.jpg` (chapter frames, already taken
  * from the video) and `an_webp/.../mqdefault_6s.webp` (animated hover previews).
  */
+const REDIRECT_RULE_IDS = [1, 2];
+
+function redirectRule(id, coverNames, frameName) {
+    return {
+        "id": id,
+        "priority": 1,
+        "action": {
+            "type": "redirect",
+            "redirect": {
+                "regexSubstitution": `https://i.ytimg.com/\\1/\\2/${frameName}.\\3\\4`
+            }
+        },
+        "condition": {
+            "regexFilter": `^https://i9?\\.ytimg\\.com/(vi|vi_webp)/([^/]+)/${coverNames}(?:_custom_[0-9]+)?\\.(jpg|webp)(.*)`,
+            "resourceTypes": [
+                "image"
+            ]
+        }
+    };
+}
+
+/** @param frame '1', '2' or '3': start, middle or end of the video. */
+function thumbnailRedirectRules(frame) {
+    return [
+        // Landscape covers -> hq1/hq2/hq3 (480x360).
+        redirectRule(1, '(?:default|hqdefault|mqdefault|sddefault|hq720)', `hq${frame}`),
+        // Shorts covers -> oar1/oar2/oar3 (portrait, same aspect ratio).
+        // YouTube itself often shows oar2, which is usually identical to the Shorts cover;
+        // when the middle frame is chosen it is left alone (redirecting it to itself would loop).
+        redirectRule(2, frame === '2' ? '(?:oardefault|sardefault)' : '(?:oardefault|oar2|sardefault)', `oar${frame}`)
+    ];
+}
+
 function setupThumbnailRedirectListeners(preferredThumbnailFile, onDone) {
     if (preferredThumbnailFile === 'hqdefault') {
         chrome.declarativeNetRequest.updateDynamicRules({
-            removeRuleIds: [1]
+            removeRuleIds: REDIRECT_RULE_IDS
         }, onDone)
     } else {
         chrome.declarativeNetRequest.updateDynamicRules({
-            addRules: [
-                {
-                    "id": 1,
-                    "priority": 1,
-                    "action": {
-                        "type": "redirect",
-                        "redirect": {
-                            "regexSubstitution": `https://i.ytimg.com/\\1/\\2/${preferredThumbnailFile}.\\5\\6`
-                        }
-                    },
-                    "condition": {
-                        "regexFilter": "^https://i9?\\.ytimg\\.com/(vi|vi_webp)/([^/]+)/(default|hqdefault|mqdefault|sddefault|hq720)(_custom_[0-9]+)?\\.(jpg|webp)(.*)",
-                        "resourceTypes": [
-                            "image"
-                        ]
-                    }
-                }
-            ],
-            removeRuleIds: [1]
+            addRules: thumbnailRedirectRules(preferredThumbnailFile.slice(2)),
+            removeRuleIds: REDIRECT_RULE_IDS
         }, onDone)
     }
 }
