@@ -47,6 +47,7 @@ These values are persisted in users' synced storage. Don't rename them, even to 
 - When adding a thumbnail name, keep `background.js` (`thumbnailRedirectRules`) and `youtube.js` (`THUMBNAIL`, `replacementName`) in sync. Check which files exist first (`curl -I https://i.ytimg.com/vi/<id>/<name>.jpg`): frames don't exist for every video.
 - Adding a rule needs no new permission (DNR rules are covered by `declarativeNetRequestWithHostAccess`).
 - Both manifests are MV3 and share all JS. Firefox differs in `background.scripts` (no service worker) and `browser_specific_settings`. Keep their `permissions` / `host_permissions` in sync.
+- `firefox_manifest.json` declares `data_collection_permissions: {required: ["none"]}` for AMO. If the extension ever sends data anywhere, that declaration must change.
 - The two manifests have separate `version` fields that move together: bump both when releasing.
 - Don't add top-level files or folders starting with `_` (other than `_locales`): Chrome then refuses to "Load unpacked" the repo root.
 - Code style: 4-space indent, `function` callbacks, `chrome.*` callback APIs (no promises/async), no modules.
